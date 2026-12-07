@@ -24,8 +24,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest runners already ship a full Android SDK with ANDROID_HOME
+      # set. android-actions/setup-android@v3 is unmaintained and tries to
+      # install the legacy "tools" package, which Google removed years ago —
+      # that's what caused "Failed to find package 'tools'". We just accept
+      # the SDK licenses on the SDK that's already there instead.
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -110,8 +115,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
