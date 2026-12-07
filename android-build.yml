@@ -1,0 +1,158 @@
+name: Android Build
+
+# Runs in GitHub's cloud runners — nothing executes on the phone or any local machine.
+on:
+  push:
+  pull_request:
+  release:
+    types: [created]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    name: Validate, test and build APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Gradle validation
+        run: ./gradlew --no-daemon help
+
+      - name: Kotlin compilation check
+        run: ./gradlew --no-daemon :app:compileDebugKotlin
+
+      - name: Android Lint
+        run: ./gradlew --no-daemon lintDebug
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Rename APK with version and date
+        id: apk
+        run: |
+          mkdir -p artifact-out
+          src=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          if [ -z "$src" ]; then
+            echo "No debug APK was produced by assembleDebug." >&2
+            exit 1
+          fi
+          version=$(date +%Y%m%d)-${GITHUB_SHA::7}
+          dest="artifact-out/PortableConsole-debug.apk"
+          cp "$src" "$dest"
+          size=$(stat -c%s "$dest")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "size_bytes=$size" >> "$GITHUB_OUTPUT"
+          echo "Built $dest ($size bytes), version tag $version"
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            **/build/outputs/logs/**
+            **/build/reports/**
+          if-no-files-found: ignore
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PortableConsole-debug
+          path: artifact-out/PortableConsole-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+
+  release-apk:
+    name: Build signed Release APK (only when a release is published)
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Check signing secrets are configured
+        id: secrets_check
+        run: |
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ] || [ -z "${{ secrets.KEYSTORE_PASSWORD }}" ] || [ -z "${{ secrets.KEY_ALIAS }}" ] || [ -z "${{ secrets.KEY_PASSWORD }}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decode keystore
+        if: steps.secrets_check.outputs.configured == 'true'
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+
+      - name: Build signed release APK
+        if: steps.secrets_check.outputs.configured == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon assembleRelease \
+            -Pandroid.injected.signing.store.file=$(pwd)/release.keystore \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: No signing secrets — skip release build
+        if: steps.secrets_check.outputs.configured != 'true'
+        run: |
+          echo "KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD are not set in" \
+               "repository Settings > Secrets and variables > Actions."
+          echo "Release APK was NOT built and NOT fake-signed. Debug APK from the build job is still available."
+          exit 0
+
+      - name: Upload signed Release APK
+        if: steps.secrets_check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PortableConsole-release
+          path: app/build/outputs/apk/release/*.apk
