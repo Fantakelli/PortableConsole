@@ -32,23 +32,29 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      # This repo has no committed Gradle wrapper (gradlew / gradlew.bat /
+      # gradle-wrapper.jar). Rather than hand-generate a binary wrapper jar
+      # without being able to verify it, we install Gradle itself via the
+      # official action and call `gradle` directly instead of `./gradlew`.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Gradle validation
-        run: ./gradlew --no-daemon help
+        run: gradle --no-daemon help
 
       - name: Kotlin compilation check
-        run: ./gradlew --no-daemon :app:compileDebugKotlin
+        run: gradle --no-daemon :app:compileDebugKotlin
 
       - name: Android Lint
-        run: ./gradlew --no-daemon lintDebug
+        run: gradle --no-daemon lintDebug
 
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: gradle --no-daemon testDebugUnitTest
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Rename APK with version and date
         id: apk
@@ -118,8 +124,10 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Check signing secrets are configured
         id: secrets_check
@@ -141,7 +149,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon assembleRelease \
+          gradle --no-daemon assembleRelease \
             -Pandroid.injected.signing.store.file=$(pwd)/release.keystore \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
