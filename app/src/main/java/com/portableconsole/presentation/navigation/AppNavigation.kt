@@ -1,0 +1,67 @@
+package com.portableconsole.presentation.navigation
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.portableconsole.AppContainer
+import com.portableconsole.presentation.home.HomeScreen
+import com.portableconsole.presentation.home.HomeViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+object Routes {
+    const val HOME = "home"
+    const val GAME = "game/{id}"
+    const val SETTINGS = "settings"
+    fun game(id: Long) = "game/$id"
+}
+
+@Composable
+fun AppNavigation(container: AppContainer) {
+    val nav = rememberNavController()
+    NavHost(
+        navController = nav,
+        startDestination = Routes.HOME,
+        enterTransition = { slideInHorizontally { it / 6 } + fadeIn() },
+        exitTransition = { fadeOut() },
+        popEnterTransition = { fadeIn() },
+        popExitTransition = { slideOutHorizontally { it / 6 } + fadeOut() },
+    ) {
+        composable(Routes.HOME) {
+            val vm: HomeViewModel = viewModel(factory = HomeViewModel.factory(container.gameRepository))
+            HomeScreen(
+                viewModel = vm,
+                onOpenGame = { nav.navigate(Routes.game(it)) },
+                onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+            )
+        }
+        composable(Routes.GAME, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+            Placeholder("Game Details — stage 6", onBack = { nav.popBackStack() })
+        }
+        composable(Routes.SETTINGS) {
+            Placeholder("Settings — later stages", onBack = { nav.popBackStack() })
+        }
+    }
+}
+
+@Composable
+private fun Placeholder(text: String, onBack: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text)
+            Button(onClick = onBack) { Text("Back") }
+        }
+    }
+}
