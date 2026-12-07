@@ -1,0 +1,50 @@
+name: Bootstrap Gradle Wrapper
+
+# One-time (or occasional) manual job: generates a real gradle-wrapper.jar
+# using GitHub's own Gradle install + network access, and commits it back.
+# This exists because the wrapper jar is a binary that cannot be safely
+# hand-written — see gradle/wrapper/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      gradle_version:
+        description: 'Gradle version to generate the wrapper for'
+        required: false
+        default: '8.9'
+
+permissions:
+  contents: write
+
+jobs:
+  generate-wrapper:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ github.event.inputs.gradle_version }}
+
+      - name: Generate wrapper files
+        run: gradle wrapper --gradle-version ${{ github.event.inputs.gradle_version }} --distribution-type bin
+
+      - name: Verify wrapper works
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon help
+
+      - name: Commit wrapper files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          git diff --cached --quiet && echo "Nothing to commit" || git commit -m "ci: generate verified Gradle wrapper (${{ github.event.inputs.gradle_version }})"
+          git push
