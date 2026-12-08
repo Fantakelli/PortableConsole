@@ -95,5 +95,4 @@ class LibraryViewModelTest {
         }
         assertEquals(allCount, restored.games.size)
     }
-    }
 }
