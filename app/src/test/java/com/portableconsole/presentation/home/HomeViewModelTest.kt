@@ -31,7 +31,7 @@ class HomeViewModelTest {
 
         val state = viewModel.uiState.first { it.recentlyPlayed.isNotEmpty() }
 
-        val timestamps = state.recentlyPlayed.map { it.lastPlayedAt }
+        val timestamps = state.recentlyPlayed.mapNotNull { it.lastPlayedAt }
         assertEquals(timestamps.sortedDescending(), timestamps)
     }
 
