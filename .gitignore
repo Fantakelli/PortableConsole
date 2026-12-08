@@ -28,3 +28,8 @@ release.keystore*
 *.n64
 *.z64
 *.v64
+
+# Generated reports and logs
+/build-logs/
+/lint-report/
+/unit-test-report/

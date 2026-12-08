@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -27,6 +28,7 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenGame: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLibrary: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The game currently under focus drives the hero banner and background tint.
@@ -40,19 +42,19 @@ fun HomeScreen(
         )
     ) {
         LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
-            item { TopBar(onOpenSettings) }
+            item { TopBar(onOpenLibrary, onOpenSettings) }
             item { Hero(hero, onPlay = { hero?.let { onOpenGame(it.id) } }) }
             item { GameRow("Continue Playing", state.continuePlaying, { focusedGame = it }, { onOpenGame(it.id) }) }
             item { GameRow("Recently Played", state.recentlyPlayed, { focusedGame = it }, { onOpenGame(it.id) }) }
             item { GameRow("Favorites", state.favorites, { focusedGame = it }, { onOpenGame(it.id) }) }
-            item { GameRow("My Games", state.myGames, { focusedGame = it }, { onOpenGame(it.id) }) }
+            item { GameRow("My Games", state.myGames.take(10), { focusedGame = it }, { onOpenGame(it.id) }) }
             item { PlatformsRow(state.platforms) }
         }
     }
 }
 
 @Composable
-private fun TopBar(onOpenSettings: () -> Unit) {
+private fun TopBar(onOpenLibrary: () -> Unit, onOpenSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 32.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -60,6 +62,9 @@ private fun TopBar(onOpenSettings: () -> Unit) {
         Text("PORTABLE CONSOLE", color = NeonCyan, fontWeight = FontWeight.Black, fontSize = 18.sp, letterSpacing = 3.sp)
         Spacer(Modifier.weight(1f))
         // Controller status indicator is wired up in stage 7.
+        IconButton(onClick = onOpenLibrary) {
+            Icon(Icons.Filled.GridView, contentDescription = "Library", tint = TextPrimary)
+        }
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = TextPrimary)
         }

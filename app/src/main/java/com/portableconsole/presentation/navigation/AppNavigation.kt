@@ -19,10 +19,13 @@ import androidx.navigation.navArgument
 import com.portableconsole.AppContainer
 import com.portableconsole.presentation.home.HomeScreen
 import com.portableconsole.presentation.home.HomeViewModel
+import com.portableconsole.presentation.library.LibraryScreen
+import com.portableconsole.presentation.library.LibraryViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 object Routes {
     const val HOME = "home"
+    const val LIBRARY = "library"
     const val GAME = "game/{id}"
     const val SETTINGS = "settings"
     fun game(id: Long) = "game/$id"
@@ -45,6 +48,15 @@ fun AppNavigation(container: AppContainer) {
                 viewModel = vm,
                 onOpenGame = { nav.navigate(Routes.game(it)) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenLibrary = { nav.navigate(Routes.LIBRARY) },
+            )
+        }
+        composable(Routes.LIBRARY) {
+            val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container.gameRepository))
+            LibraryScreen(
+                viewModel = vm,
+                onBack = { nav.popBackStack() },
+                onOpenGame = { nav.navigate(Routes.game(it)) },
             )
         }
         composable(Routes.GAME, arguments = listOf(navArgument("id") { type = NavType.LongType })) {

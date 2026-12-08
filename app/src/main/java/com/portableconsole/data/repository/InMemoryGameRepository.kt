@@ -37,4 +37,11 @@ class InMemoryGameRepository : GameRepository {
     override suspend fun setFavorite(gameId: Long, favorite: Boolean) {
         games.update { list -> list.map { if (it.id == gameId) it.copy(isFavorite = favorite) else it } }
     }
+
+    override suspend fun recordLaunch(gameId: Long) {
+        val now = System.currentTimeMillis()
+        games.update { list ->
+            list.map { if (it.id == gameId) it.copy(lastPlayedAt = now, launchCount = it.launchCount + 1) else it }
+        }
+    }
 }

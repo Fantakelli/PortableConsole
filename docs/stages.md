@@ -5,7 +5,8 @@ addendum. Updated as each stage lands; see CHANGELOG.md for details.
 
 - [x] Stage 1 — Project + base architecture
 - [x] Stage 2 — Home screen design
-- [ ] Stage 3 — Game library + Room database
+- [x] Stage 3 — Game library + Room database (search/filter/sort; no
+      migrations yet, no add/import yet — that's stage 4)
 - [ ] Stage 4 — Adding games + SAF folder scanning
 - [ ] Stage 5 — Platforms + Emulator Profiles
 - [ ] Stage 6 — Launching Android games + compatible emulators
