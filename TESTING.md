@@ -16,6 +16,14 @@ not a feature, so that's deliberately deferred.
 - `LibraryViewModelTest` — search is case-insensitive and matches title;
   platform filter restricts and clears correctly; `TITLE_AZ` and
   `MOST_PLAYED` sort orders are verified against the actual sorted output.
+- `RomExtensionMapperTest` — recognized extensions map to the right platform
+  (case-insensitively); deliberately-ambiguous extensions (`.iso`, `.bin`,
+  `.cue`, `.chd`) return null on purpose; unknown/missing extensions return
+  null.
+- `InMemoryGameRepositoryTest` additions — `addManualGame` appends a visible
+  new game; `importScannedGames` adds new entries and, on a second call with
+  the same entries (simulating a re-scan), skips all of them as duplicates
+  rather than adding them again.
 
 **Instrumented tests** (`app/src/androidTest/...`, need a device/emulator —
 not plain JVM):
@@ -33,7 +41,6 @@ not plain JVM):
 
 | Requested area | Status |
 |---|---|
-| Game file handling, SAF import | Pending stage 4 |
 | Emulator Profiles | Pending stage 5 |
 | Settings | Pending later stage |
 | Game Details page content | Currently a placeholder screen |
@@ -44,6 +51,12 @@ not plain JVM):
 | Room schema migrations | Stage 3 uses `fallbackToDestructiveMigration()` —
   fine during early development, but must be replaced with real `Migration`
   objects + tests before any release that real users' data must survive |
+| `FolderScanner` itself (real SAF/`DocumentFile` traversal) | Only the pure
+  `RomExtensionMapper` is unit-tested. `FolderScanner` needs a real or faked
+  `DocumentFile` tree, which means either an instrumented test with actual
+  SAF documents or introducing a seam to inject a fake `DocumentFile` —
+  neither exists yet. Until then, folder scanning is verified manually on a
+  device, not by an automated test. |
 
 CI's Android Lint and unit test steps run on every push/PR regardless of this
 table; this table only tracks the *feature-specific* tests the original spec

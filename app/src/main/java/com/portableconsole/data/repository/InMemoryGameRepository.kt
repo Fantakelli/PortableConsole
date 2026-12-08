@@ -1,12 +1,15 @@
 package com.portableconsole.data.repository
 
 import com.portableconsole.domain.model.Game
+import com.portableconsole.domain.model.ImportResult
 import com.portableconsole.domain.model.Platform
+import com.portableconsole.domain.model.ScannedGameEntry
 import com.portableconsole.domain.repository.GameRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * TEMPORARY repository with fictional sample data so the UI can be developed
@@ -43,5 +46,34 @@ class InMemoryGameRepository : GameRepository {
         games.update { list ->
             list.map { if (it.id == gameId) it.copy(lastPlayedAt = now, launchCount = it.launchCount + 1) else it }
         }
+    }
+
+    private val nextId = AtomicLong(1000L) // keep clear of the seeded 1..10 ids
+
+    override suspend fun addManualGame(title: String, platform: Platform, developer: String?, description: String) {
+        val newGame = Game(
+            id = nextId.getAndIncrement(),
+            title = title,
+            platform = platform,
+            developer = developer?.takeIf { it.isNotBlank() },
+            description = description,
+        )
+        games.update { it + newGame }
+    }
+
+    override suspend fun importScannedGames(entries: List<ScannedGameEntry>): ImportResult {
+        val existingUris = games.value.mapNotNull { it.contentUri }.toSet()
+        val newEntries = entries.filter { it.contentUri !in existingUris }
+        games.update { list ->
+            list + newEntries.map { entry ->
+                Game(
+                    id = nextId.getAndIncrement(),
+                    title = entry.title,
+                    platform = entry.platform,
+                    contentUri = entry.contentUri,
+                )
+            }
+        }
+        return ImportResult(added = newEntries.size, skipped = entries.size - newEntries.size)
     }
 }

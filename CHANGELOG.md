@@ -2,6 +2,55 @@
 
 All notable changes to this project. Dates are UTC.
 
+## [0.3.0] - 2026-12-07
+
+Stage 4: adding your own games — manually, and by scanning a folder via SAF.
+
+### Added
+- **Add Game manually**: new screen (title, platform, developer, description)
+  reachable from a "+" icon on the Library screen.
+- **Scan folder for games**: new icon on the Library screen opens Android's
+  folder picker (`ACTION_OPEN_DOCUMENT_TREE`, Storage Access Framework — no
+  broad storage permission requested). Scans the chosen folder plus one level
+  of subfolders, matches file extensions to a platform, and imports new
+  matches. Re-scanning the same folder skips files already in your library
+  (matched by their SAF content URI) instead of duplicating them.
+- `RomExtensionMapper`: maps unambiguous ROM extensions (`.nes`, `.sfc`/`.smc`,
+  `.gba`, `.nds`, `.3ds`/`.cia`, `.n64`/`.z64`/`.v64`, `.gen`/`.md`/`.smd`,
+  `.gdi`, `.pbp`, `.zip`→Arcade) to a `Platform`. Deliberately does **not**
+  guess for `.iso`/`.bin`/`.cue`/`.chd`/`.cso`, since those are shared across
+  many platforms and there's no metadata-edit screen yet to fix a wrong
+  guess — those files are skipped, with a note that you can add them
+  manually for now.
+- `GameRepository.addManualGame(...)` and `.importScannedGames(...)`,
+  implemented in both `RoomGameRepository` and `InMemoryGameRepository`.
+- `Game.contentUri`: new field holding the SAF URI of an imported game's
+  file, for stage 6 to actually launch it later. Null for manually-added
+  games with no linked file.
+- Unit tests: `RomExtensionMapperTest` (recognized vs. deliberately-ambiguous
+  vs. unknown extensions), plus new `InMemoryGameRepositoryTest` cases for
+  `addManualGame` and duplicate-safe `importScannedGames`.
+
+### Changed
+- `GameEntity` gained a nullable `contentUri` column.
+
+### Known limitations at this stage
+- **Schema change, no migration**: this adds a column to the Room schema.
+  `fallbackToDestructiveMigration()` is still in effect from stage 3, so
+  upgrading from v0.2.0 wipes the local database (you'll see the 10 sample
+  games again, freshly reseeded) — any games you'd added by then are lost.
+  This is expected during early development; real migrations land before any
+  public release.
+- Folder scanning only goes one level into subfolders (not fully recursive),
+  to keep it fast on a phone.
+- Android games (installed apps) still can't be added this way — that needs
+  querying installed packages, not folder scanning, and isn't built yet.
+- Scanned/added games have no cover art, screenshots, or edited metadata yet
+  — that's stage 9. You also can't yet edit a game's platform after the fact
+  if the scanner skipped it as ambiguous.
+- Nothing launches yet from a tap on "Play" — `contentUri` is stored but
+  unused until stage 6 wires it to an actual emulator/Intent launch.
+
 ## [0.2.0] - 2026-12-07
 
 Stage 3: real persistence + a real library screen.

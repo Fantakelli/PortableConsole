@@ -19,4 +19,6 @@ data class GameEntity(
     val lastPlayedAt: Long?,
     val launchCount: Int,
     val isFavorite: Boolean,
+    /** SAF content:// URI of the game file; null for manually-added entries. */
+    val contentUri: String? = null,
 )

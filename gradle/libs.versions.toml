@@ -8,6 +8,7 @@ composeUiTestJunit4 = "1.7.1"
 kotlin = "2.0.20"
 ksp = "2.0.20-1.0.25"
 room = "2.6.1"
+documentfile = "1.0.1"
 composeBom = "2024.09.00"
 activityCompose = "1.9.2"
 navigationCompose = "2.8.0"
@@ -35,6 +36,8 @@ androidx-compose-icons = { module = "androidx.compose.material:material-icons-ex
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+
+androidx-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile" }
 
 [plugins]
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

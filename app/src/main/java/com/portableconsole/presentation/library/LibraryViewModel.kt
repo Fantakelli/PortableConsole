@@ -1,5 +1,7 @@
 package com.portableconsole.presentation.library
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -7,12 +9,17 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.portableconsole.domain.model.Game
 import com.portableconsole.domain.model.Platform
 import com.portableconsole.domain.repository.GameRepository
+import com.portableconsole.library.FolderScanner
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 enum class SortOrder(val label: String) {
     TITLE_AZ("Title A–Z"),
@@ -68,6 +75,29 @@ class LibraryViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun toggleFavorite(game: Game) {
         viewModelScope.launch { repository.setFavorite(game.id, !game.isFavorite) }
+    }
+
+    fun addManualGame(title: String, platform: Platform, developer: String, description: String) {
+        if (title.isBlank()) return
+        viewModelScope.launch {
+            repository.addManualGame(title.trim(), platform, developer, description)
+        }
+    }
+
+    private val _importMessage = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    /** One-shot messages (e.g. "Added 5, skipped 2") for a Snackbar to show once. */
+    val importMessage: SharedFlow<String> = _importMessage
+
+    fun importFromFolder(context: Context, treeUri: Uri) {
+        viewModelScope.launch {
+            val entries = withContext(Dispatchers.IO) { FolderScanner.scan(context, treeUri) }
+            if (entries.isEmpty()) {
+                _importMessage.tryEmit("No supported game files found in that folder.")
+                return@launch
+            }
+            val result = repository.importScannedGames(entries)
+            _importMessage.tryEmit("Added ${result.added} new game(s), skipped ${result.skipped} already in your library.")
+        }
     }
 
     companion object {

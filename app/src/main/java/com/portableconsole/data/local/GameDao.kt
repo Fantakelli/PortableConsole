@@ -33,4 +33,7 @@ interface GameDao {
 
     @Query("DELETE FROM games WHERE id = :gameId")
     suspend fun delete(gameId: Long)
+
+    @Query("SELECT contentUri FROM games WHERE contentUri IS NOT NULL")
+    suspend fun allContentUris(): List<String>
 }

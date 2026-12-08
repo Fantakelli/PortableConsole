@@ -4,6 +4,61 @@ One entry per `PortableConsole-Update.zip` you receive. Newest first.
 
 ---
 
+## v0.3.0 — 2026-12-07
+
+**Type:** Feature update — Stage 4 (manual add + SAF folder scanning).
+
+### Added
+- "Add Game" screen (title/platform/developer/description) + "+" icon on
+  Library.
+- "Scan folder for games" icon on Library — picks a folder via Android's SAF
+  folder picker, matches files by extension to a platform, imports new ones,
+  skips duplicates on re-scan (matched by content URI).
+- `RomExtensionMapper` — deliberately leaves ambiguous formats (`.iso`,
+  `.bin`, `.cue`, `.chd`) unmapped rather than guessing wrong; see
+  `CHANGELOG.md` for the full rationale and the exact extension list.
+- `Game.contentUri` field (for stage 6's future launcher).
+- Tests: `RomExtensionMapperTest`, plus `addManualGame`/`importScannedGames`
+  cases in `InMemoryGameRepositoryTest`.
+
+### Changed
+- `GameEntity` gained a nullable `contentUri` column — **this is a schema
+  change**. See "Known gap" below.
+
+### Removed
+- Nothing.
+
+### Known gaps — please read
+- **This wipes your local library on upgrade.** Stage 3's
+  `fallbackToDestructiveMigration()` is still active, and this update adds a
+  database column. Room will drop and recreate the local table on first
+  launch after updating — you'll see the 10 sample games again, not
+  whatever you'd added before. Expected for now; will be fixed with real
+  migrations before any public release.
+- Folder scan is one-level-deep (root + immediate subfolders), not fully
+  recursive.
+- No Android/installed-app game support via this flow yet.
+- No way to edit a game's platform/metadata after adding — if the scanner
+  skips a file as ambiguous, your only option right now is "Add Game"
+  manually for it.
+- Tapping a scanned game still only reaches the Game Details placeholder —
+  nothing can actually launch yet (stage 6).
+
+### Tests run before this ZIP was created
+- **Still not a real Gradle/KSP/Kotlin build** — same sandbox limitation as
+  every prior ZIP. Structural check (new files present/non-empty) + brace
+  balance heuristic only.
+- `FolderScanner`'s actual SAF traversal logic has **no automated test at
+  all** yet (see `TESTING.md` for why) — it's the one new piece of this
+  update I have the least confidence in without a real device. Please try
+  "Scan folder" against an actual folder of ROM files early and tell me what
+  happens; I'd rather hear about a real bug there than have you discover it
+  quietly later.
+- **Authoritative check:** push and watch `Android Build` in Actions, same as
+  always.
+
+---
+
 ## v0.2.0 — 2026-12-07
 
 **Type:** Feature update — Stage 3 (Room Database + Library screen).

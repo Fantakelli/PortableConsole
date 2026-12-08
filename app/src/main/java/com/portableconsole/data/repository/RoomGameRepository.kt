@@ -3,7 +3,9 @@ package com.portableconsole.data.repository
 import com.portableconsole.data.local.GameDao
 import com.portableconsole.data.local.GameEntity
 import com.portableconsole.domain.model.Game
+import com.portableconsole.domain.model.ImportResult
 import com.portableconsole.domain.model.Platform
+import com.portableconsole.domain.model.ScannedGameEntry
 import com.portableconsole.domain.repository.GameRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -19,6 +21,45 @@ class RoomGameRepository(private val dao: GameDao) : GameRepository {
 
     override suspend fun recordLaunch(gameId: Long) {
         dao.recordLaunch(gameId, playedAt = System.currentTimeMillis())
+    }
+
+    override suspend fun addManualGame(title: String, platform: Platform, developer: String?, description: String) {
+        dao.insert(
+            GameEntity(
+                title = title,
+                platform = platform.name,
+                developer = developer?.takeIf { it.isNotBlank() },
+                description = description,
+                coverUri = null,
+                lastPlayedAt = null,
+                launchCount = 0,
+                isFavorite = false,
+                contentUri = null,
+            )
+        )
+    }
+
+    override suspend fun importScannedGames(entries: List<ScannedGameEntry>): ImportResult {
+        val existing = dao.allContentUris().toSet()
+        val newEntries = entries.filter { it.contentUri !in existing }
+        if (newEntries.isNotEmpty()) {
+            dao.insertAll(
+                newEntries.map { entry ->
+                    GameEntity(
+                        title = entry.title,
+                        platform = entry.platform.name,
+                        developer = null,
+                        description = "",
+                        coverUri = null,
+                        lastPlayedAt = null,
+                        launchCount = 0,
+                        isFavorite = false,
+                        contentUri = entry.contentUri,
+                    )
+                }
+            )
+        }
+        return ImportResult(added = newEntries.size, skipped = entries.size - newEntries.size)
     }
 }
 
@@ -36,4 +77,5 @@ fun GameEntity.toDomain(): Game = Game(
     lastPlayedAt = lastPlayedAt,
     launchCount = launchCount,
     isFavorite = isFavorite,
+    contentUri = contentUri,
 )

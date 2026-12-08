@@ -13,8 +13,8 @@ android {
         applicationId = "com.portableconsole"
         minSdk = 29
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.3.0"
     }
     buildTypes {
         release {
@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     androidTestImplementation(libs.androidx.room.testing)
+    implementation(libs.androidx.documentfile) // SAF folder scanning (stage 4)
     // DataStore and Coil are added at the stages that use them (9+).
 }
 

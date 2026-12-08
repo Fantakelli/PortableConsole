@@ -19,13 +19,16 @@ import androidx.navigation.navArgument
 import com.portableconsole.AppContainer
 import com.portableconsole.presentation.home.HomeScreen
 import com.portableconsole.presentation.home.HomeViewModel
+import com.portableconsole.presentation.library.AddGameScreen
 import com.portableconsole.presentation.library.LibraryScreen
 import com.portableconsole.presentation.library.LibraryViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 
 object Routes {
     const val HOME = "home"
     const val LIBRARY = "library"
+    const val ADD_GAME = "add_game"
     const val GAME = "game/{id}"
     const val SETTINGS = "settings"
     fun game(id: Long) = "game/$id"
@@ -57,6 +60,19 @@ fun AppNavigation(container: AppContainer) {
                 viewModel = vm,
                 onBack = { nav.popBackStack() },
                 onOpenGame = { nav.navigate(Routes.game(it)) },
+                onAddGame = { nav.navigate(Routes.ADD_GAME) },
+            )
+        }
+        composable(Routes.ADD_GAME) {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            AddGameScreen(
+                onBack = { nav.popBackStack() },
+                onSave = { title, platform, developer, description ->
+                    scope.launch {
+                        container.gameRepository.addManualGame(title.trim(), platform, developer, description)
+                        nav.popBackStack()
+                    }
+                },
             )
         }
         composable(Routes.GAME, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
