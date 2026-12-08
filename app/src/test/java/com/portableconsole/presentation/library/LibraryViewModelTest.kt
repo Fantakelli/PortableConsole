@@ -83,9 +83,16 @@ class LibraryViewModelTest {
 
         vm.setPlatformFilter(Platform.SNES)
         dispatcher.scheduler.advanceUntilIdle()
+
+        val filtered = vm.uiState.first { it.filter.platform == Platform.SNES }
+        assertTrue(filtered.games.all { it.platform == Platform.SNES })
+
         vm.setPlatformFilter(null)
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(allCount, vm.uiState.first().games.size)
+        val restored = vm.uiState.first {
+            it.filter.platform == null && it.games.size == allCount
+        }
+        assertEquals(allCount, restored.games.size)
     }
 }
