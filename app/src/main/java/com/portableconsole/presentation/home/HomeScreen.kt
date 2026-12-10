@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SettingsApplications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +30,7 @@ fun HomeScreen(
     onOpenGame: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenEmulators: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The game currently under focus drives the hero banner and background tint.
@@ -42,7 +44,7 @@ fun HomeScreen(
         )
     ) {
         LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
-            item { TopBar(onOpenLibrary, onOpenSettings) }
+            item { TopBar(onOpenLibrary, onOpenEmulators, onOpenSettings) }
             item { Hero(hero, onPlay = { hero?.let { onOpenGame(it.id) } }) }
             item { GameRow("Continue Playing", state.continuePlaying, { focusedGame = it }, { onOpenGame(it.id) }) }
             item { GameRow("Recently Played", state.recentlyPlayed, { focusedGame = it }, { onOpenGame(it.id) }) }
@@ -54,7 +56,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TopBar(onOpenLibrary: () -> Unit, onOpenSettings: () -> Unit) {
+private fun TopBar(onOpenLibrary: () -> Unit, onOpenEmulators: () -> Unit, onOpenSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 32.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -64,6 +66,9 @@ private fun TopBar(onOpenLibrary: () -> Unit, onOpenSettings: () -> Unit) {
         // Controller status indicator is wired up in stage 7.
         IconButton(onClick = onOpenLibrary) {
             Icon(Icons.Filled.GridView, contentDescription = "Library", tint = TextPrimary)
+        }
+        IconButton(onClick = onOpenEmulators) {
+            Icon(Icons.Filled.SettingsApplications, contentDescription = "Emulator Profiles", tint = TextPrimary)
         }
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = TextPrimary)

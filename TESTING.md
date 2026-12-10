@@ -24,6 +24,11 @@ not a feature, so that's deliberately deferred.
   new game; `importScannedGames` adds new entries and, on a second call with
   the same entries (simulating a re-scan), skips all of them as duplicates
   rather than adding them again.
+- `EmulatorsViewModelTest` (with a new `InMemoryEmulatorRepository` test
+  double) — a profile is only listed as compatible for the platforms it
+  declares; `setDefault` only affects the platform it was called for;
+  `deleteProfile` clears it as anyone's default too; adding a profile with
+  no platforms selected is rejected rather than silently saved.
 
 **Instrumented tests** (`app/src/androidTest/...`, need a device/emulator —
 not plain JVM):
@@ -41,7 +46,7 @@ not plain JVM):
 
 | Requested area | Status |
 |---|---|
-| Emulator Profiles | Pending stage 5 |
+
 | Settings | Pending later stage |
 | Game Details page content | Currently a placeholder screen |
 | Launching an external emulator/app | Needs stage 6 (Intent-based launch) |
@@ -57,6 +62,14 @@ not plain JVM):
   SAF documents or introducing a seam to inject a fake `DocumentFile` —
   neither exists yet. Until then, folder scanning is verified manually on a
   device, not by an automated test. |
+| `InstalledAppLister` (real `PackageManager` queries) | Only reachable on a
+  real device/emulator with other apps installed — not unit-tested. The
+  `<queries>` manifest declaration it depends on is also unverified by any
+  automated test; if the installed-app picker ever shows fewer apps than
+  expected on a real device, check that element first. |
+| Actually launching a game via a profile's packageId/launchMethod | Stage 6.
+  Emulator Profiles are pure configuration until then — nothing calls
+  `startActivity` yet. |
 
 CI's Android Lint and unit test steps run on every push/PR regardless of this
 table; this table only tracks the *feature-specific* tests the original spec

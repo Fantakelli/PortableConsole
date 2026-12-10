@@ -4,6 +4,60 @@ One entry per `PortableConsole-Update.zip` you receive. Newest first.
 
 ---
 
+## v0.4.0 — 2026-12-07
+
+**Type:** Feature update — Stage 5 (Emulator Profiles).
+
+### Added
+- Emulator Profiles screen (icon on Home) — per-platform default emulator,
+  with a count of compatible profiles when no default is set yet.
+- Add Emulator Profile: pick from your installed apps (real package IDs,
+  nothing guessed) or enter one manually for an app you'll install later.
+- Multi-select platforms per profile + launch method (ACTION_VIEW /
+  ACTION_SEND — the two standard Android mechanisms).
+- Live "Installed" / "Not installed" badge per profile in the picker.
+- `<queries>` manifest entry so the installed-app picker actually works on
+  Android 11+ (package visibility) — see CHANGELOG for why this matters.
+- Tests: `EmulatorsViewModelTest` + new `InMemoryEmulatorRepository` double.
+
+### Changed
+- Room schema v1 → v2 (two new tables). Same destructive-migration caveat
+  as every schema change so far — see "Known gap" below.
+
+### Removed
+- Nothing.
+
+### Known gaps — please read
+- **Local DB wipes again** on this update (schema version bump + still no
+  real migrations). Expected, not a regression.
+- **No seeded "suggested emulators" list.** I deliberately did not hardcode
+  package IDs for RetroArch, PPSSPP, DraStic, etc. from memory — the project
+  rules explicitly forbid inventing package IDs, and I don't have reliable
+  network access in the environment that prepares these ZIPs to verify a
+  whole catalog of them confidently. The "Pick installed app" tab is the
+  safe path: it reads real data from your device, so nothing can be wrong.
+  If you want a short suggested list, ask me specifically and I'll verify
+  each one with a web search rather than guess.
+- Nothing launches yet. Setting a default emulator right now only writes a
+  row to a table — stage 6 is what makes "Play" actually do something with
+  it.
+- A manually-entered package ID isn't validated against anything beyond
+  "not installed right now" — a typo'd ID would look identical to a correct
+  but not-yet-installed one until stage 6 tries to launch it.
+
+### Tests run before this ZIP was created
+- Same sandbox limitation as always: no real Gradle/KSP build here.
+  Structural check + brace-balance heuristic only.
+- `InstalledAppLister` and the `<queries>` manifest entry it depends on have
+  **zero automated verification** — they only mean anything on a real
+  device. Please check "Pick installed app" shows your actual installed
+  apps (not an empty list) early, since that's the part of this update most
+  likely to behave differently than expected.
+- **Authoritative check:** push and watch `Android Build` in Actions, as
+  always.
+
+---
+
 ## v0.3.0 — 2026-12-07
 
 **Type:** Feature update — Stage 4 (manual add + SAF folder scanning).

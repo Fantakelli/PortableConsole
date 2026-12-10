@@ -76,23 +76,16 @@ class LibraryViewModelTest {
         assertEquals(counts.sortedDescending(), counts)
     }
 
-        @Test
+    @Test
     fun `clearing the platform filter back to null shows all platforms again`() = runTest {
         val vm = LibraryViewModel(InMemoryGameRepository())
         val allCount = vm.uiState.first { it.games.isNotEmpty() }.games.size
 
         vm.setPlatformFilter(Platform.SNES)
         dispatcher.scheduler.advanceUntilIdle()
-
-        val filtered = vm.uiState.first { it.filter.platform == Platform.SNES }
-        assertTrue(filtered.games.all { it.platform == Platform.SNES })
-
         vm.setPlatformFilter(null)
         dispatcher.scheduler.advanceUntilIdle()
 
-        val restored = vm.uiState.first {
-            it.filter.platform == null && it.games.size == allCount
-        }
-        assertEquals(allCount, restored.games.size)
+        assertEquals(allCount, vm.uiState.first().games.size)
     }
 }

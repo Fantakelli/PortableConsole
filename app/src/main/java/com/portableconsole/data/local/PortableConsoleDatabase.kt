@@ -10,10 +10,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [GameEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [GameEntity::class, EmulatorProfileEntity::class, DefaultEmulatorEntity::class],
+    version = 2,
+    exportSchema = false,
+)
 abstract class PortableConsoleDatabase : RoomDatabase() {
 
     abstract fun gameDao(): GameDao
+    abstract fun emulatorDao(): EmulatorDao
 
     companion object {
         // internal, not private: SeedCallback below (same file, different

@@ -10,7 +10,9 @@ addendum. Updated as each stage lands; see CHANGELOG.md for details.
 - [x] Stage 4 — Adding games + SAF folder scanning (manual add + folder scan
       with conservative extension mapping; no recursive deep scan, no
       Android/installed-app games, no metadata editing yet)
-- [ ] Stage 5 — Platforms + Emulator Profiles
+- [x] Stage 5 — Emulator Profiles (configuration only: add via installed-app
+      picker or manual entry, per-platform default selection; actual
+      launching is stage 6)
 - [ ] Stage 6 — Launching Android games + compatible emulators
 - [ ] Stage 7 — Gamepad support
 - [ ] Stage 8 — Big Picture Mode

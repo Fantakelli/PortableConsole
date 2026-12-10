@@ -19,6 +19,9 @@ import androidx.navigation.navArgument
 import com.portableconsole.AppContainer
 import com.portableconsole.presentation.home.HomeScreen
 import com.portableconsole.presentation.home.HomeViewModel
+import com.portableconsole.presentation.emulator.AddEmulatorProfileScreen
+import com.portableconsole.presentation.emulator.EmulatorsScreen
+import com.portableconsole.presentation.emulator.EmulatorsViewModel
 import com.portableconsole.presentation.library.AddGameScreen
 import com.portableconsole.presentation.library.LibraryScreen
 import com.portableconsole.presentation.library.LibraryViewModel
@@ -29,6 +32,8 @@ object Routes {
     const val HOME = "home"
     const val LIBRARY = "library"
     const val ADD_GAME = "add_game"
+    const val EMULATORS = "emulators"
+    const val ADD_EMULATOR_PROFILE = "add_emulator_profile"
     const val GAME = "game/{id}"
     const val SETTINGS = "settings"
     fun game(id: Long) = "game/$id"
@@ -52,6 +57,7 @@ fun AppNavigation(container: AppContainer) {
                 onOpenGame = { nav.navigate(Routes.game(it)) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 onOpenLibrary = { nav.navigate(Routes.LIBRARY) },
+                onOpenEmulators = { nav.navigate(Routes.EMULATORS) },
             )
         }
         composable(Routes.LIBRARY) {
@@ -70,6 +76,26 @@ fun AppNavigation(container: AppContainer) {
                 onSave = { title, platform, developer, description ->
                     scope.launch {
                         container.gameRepository.addManualGame(title.trim(), platform, developer, description)
+                        nav.popBackStack()
+                    }
+                },
+            )
+        }
+        composable(Routes.EMULATORS) {
+            val vm: EmulatorsViewModel = viewModel(factory = EmulatorsViewModel.factory(container.emulatorRepository))
+            EmulatorsScreen(
+                viewModel = vm,
+                onBack = { nav.popBackStack() },
+                onAddProfile = { nav.navigate(Routes.ADD_EMULATOR_PROFILE) },
+            )
+        }
+        composable(Routes.ADD_EMULATOR_PROFILE) {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            AddEmulatorProfileScreen(
+                onBack = { nav.popBackStack() },
+                onSave = { displayName, packageId, platforms, launchMethod ->
+                    scope.launch {
+                        container.emulatorRepository.addProfile(displayName.trim(), packageId.trim(), platforms, launchMethod)
                         nav.popBackStack()
                     }
                 },

@@ -2,6 +2,61 @@
 
 All notable changes to this project. Dates are UTC.
 
+## [0.4.0] - 2026-12-07
+
+Stage 5: Emulator Profiles — the system that will let stage 6 actually
+launch a game.
+
+### Added
+- **Emulator Profiles** screen (new icon on Home, next to Library/Settings):
+  lists every platform, shows which emulator is set as default for it (or
+  how many compatible profiles exist, or none).
+- **Add Emulator Profile** screen, two ways to add one:
+  - **Pick installed app** (default tab): lists the device's actually
+    installed, launchable apps via `PackageManager`. Tapping one fills in
+    its real display name and package ID — nothing is guessed or hardcoded.
+  - **Enter manually**: for an emulator you plan to install later; you type
+    the display name and package ID yourself (with a warning to copy it
+    exactly from the app's store page).
+  - Either way, you then multi-select which platforms it supports and pick
+    a launch method (`ACTION_VIEW` or `ACTION_SEND` — the two standard,
+    officially-supported Android mechanisms; no private/undocumented intents).
+- Tapping a platform with ≥1 compatible profile opens a picker showing each
+  one's name, package ID, and a live "Installed" / "Not installed" badge
+  (checked via `PackageManager`, not stored, so it's always current).
+- `<queries>` declaration in `AndroidManifest.xml` for the `ACTION_MAIN` /
+  `CATEGORY_LAUNCHER` intent — required on Android 11+ package-visibility
+  rules for the installed-app picker to see anything at all.
+- New Room tables: `emulator_profiles`, `default_emulators`.
+- Unit tests (`EmulatorsViewModelTest`, with a new `InMemoryEmulatorRepository`
+  test double): a profile is only "compatible" with the platforms it
+  declares; setting a default only affects that one platform; deleting a
+  profile clears it as anyone's default; adding a profile with zero
+  platforms selected is rejected.
+
+### Changed
+- Room schema version 1 → 2 (added the two tables above). Still using
+  `fallbackToDestructiveMigration()` — see "Known gap" below.
+
+### Known limitations at this stage
+- **Local database wipes again on this update** — same destructive-migration
+  situation as stage 4's update; your library and any profiles you'd be
+  testing locally reset. Real migrations before any public release.
+- Nothing launches yet — Emulator Profiles are pure configuration right now.
+  Stage 6 is what actually fires the Intent using a profile's packageId +
+  launchMethod against a game's `contentUri`.
+- No verification that a manually-entered package ID is actually a real,
+  working emulator — "Not installed" just means PackageManager doesn't find
+  it on *this* device right now, not that the ID itself is wrong. Typos are
+  still possible with the manual-entry path, which is exactly why "Pick
+  installed app" is the default tab.
+- No seeded list of well-known emulators. This is a deliberate choice, not
+  an oversight: hardcoding a catalog of guessed package IDs is exactly what
+  the project rules say not to do, and I can't verify a long list of them
+  without network access in the environment that builds this project. If
+  you'd like a short "suggested" list later, I can web-search and verify
+  specific ones on request rather than guessing from memory.
+
 ## [0.3.0] - 2026-12-07
 
 Stage 4: adding your own games — manually, and by scanning a folder via SAF.

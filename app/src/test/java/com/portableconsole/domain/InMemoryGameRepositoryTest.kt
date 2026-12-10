@@ -43,7 +43,7 @@ class InMemoryGameRepositoryTest {
         val repo = InMemoryGameRepository()
         val before = repo.observeGames().first()
 
-        repo.setFavorite(gameId = 999_999L, favorite = true)
+        repo.setFavorite(id = 999_999L, favorite = true)
 
         val after = repo.observeGames().first()
         assertEquals(before, after)
