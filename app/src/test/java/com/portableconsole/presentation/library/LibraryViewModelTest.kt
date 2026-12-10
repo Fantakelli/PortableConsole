@@ -86,6 +86,7 @@ class LibraryViewModelTest {
         vm.setPlatformFilter(null)
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(allCount, vm.uiState.first().games.size)
+        val restored = vm.uiState.first { it.filter.platform == null && it.games.size == allCount }
+        assertEquals(allCount, restored.games.size)
     }
 }

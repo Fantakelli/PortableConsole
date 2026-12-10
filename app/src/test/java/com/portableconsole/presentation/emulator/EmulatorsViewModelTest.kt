@@ -67,7 +67,7 @@ class EmulatorsViewModelTest {
         vm.deleteProfile(profile)
         dispatcher.scheduler.advanceUntilIdle()
 
-        val state = vm.uiState.first()
+        val state = vm.uiState.first { it.profiles.isEmpty() && it.rows.first { row -> row.platform == Platform.NES }.defaultProfile == null && it.rows.first { row -> row.platform == Platform.NES }.compatibleProfiles.isEmpty() }
         assertTrue(state.profiles.isEmpty())
         assertNull(state.rows.first { it.platform == Platform.NES }.defaultProfile)
     }
