@@ -4,6 +4,30 @@ One entry per `PortableConsole-Update.zip` you receive. Newest first.
 
 ---
 
+## v0.4.1 — 2026-12-09
+
+**Type:** Bug fix (UI only, no schema change — your local database is NOT
+wiped by this update).
+
+### Fixed
+- "Enter manually" tab on Add Emulator Profile was unscrollable past the
+  Package ID field — platform chips, launch method, and Save were all
+  unreachable. Root cause and fix are detailed in `CHANGELOG.md`; short
+  version: two independently-"scrolling" regions, one of which had no actual
+  height bound to scroll within. Now there's a single, properly-bounded
+  scroll region for the whole screen body in both tabs.
+
+### Tests run before this ZIP was created
+- Same sandbox limitation as always — structural + brace-balance checks
+  only, no real Gradle/Compose build. This was a layout-only change (no new
+  files, no logic change), so the existing `EmulatorsViewModelTest` suite is
+  unaffected and still covers the ViewModel logic underneath this screen.
+- **Please re-check "Enter manually" specifically** after this update — a
+  layout bug that only showed up on a real screen size is exactly the kind
+  of thing I can't fully verify without one.
+
+---
+
 ## v0.4.0 — 2026-12-07
 
 **Type:** Feature update — Stage 5 (Emulator Profiles).

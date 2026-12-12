@@ -2,6 +2,34 @@
 
 All notable changes to this project. Dates are UTC.
 
+## [0.4.1] - 2026-12-09
+
+Bug fix reported directly from a real device: on **Add Emulator Profile →
+Enter manually**, the content below the Package ID field (platform chips,
+launch method, Save button) couldn't be scrolled to — it was simply
+unreachable.
+
+### Fixed
+- Root cause: the screen had two separately-scrolling regions. The
+  installed-app list used its own `LazyColumn(weight(1f))`, which absorbed
+  all leftover vertical space in the "Pick installed app" tab. The
+  platforms/launch-method/save section below it had `.verticalScroll(...)`
+  but **no height constraint**, so it just overflowed past the screen edge
+  with nothing to actually scroll — that only "worked" on the first tab
+  because the LazyColumn's weight happened to leave it enough room by
+  accident. On "Enter manually" there was no such weighted sibling, so the
+  overflow was total and the Save button was unreachable.
+- Fix: the installed-app list is now a plain `Column` + `forEach` (not
+  `LazyColumn` — nesting a lazy list inside an outer `verticalScroll` in the
+  same direction isn't safe in Compose anyway), and the *entire* body below
+  the tabs — search field or manual fields, platform chips, launch method,
+  Save button — now lives in one `Column(weight(1f) + verticalScroll(...))`.
+  This is bounded and scrolls correctly in both tabs.
+
+### Known limitations at this stage
+- Same as v0.4.0 — this is a UI-only fix, no schema change, so **this update
+  does NOT wipe your local database**.
+
 ## [0.4.0] - 2026-12-07
 
 Stage 5: Emulator Profiles — the system that will let stage 6 actually

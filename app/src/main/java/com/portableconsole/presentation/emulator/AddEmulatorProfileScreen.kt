@@ -3,8 +3,6 @@ package com.portableconsole.presentation.emulator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +28,20 @@ import com.portableconsole.emulator.InstalledAppLister
 
 private enum class SourceMode { PICK_INSTALLED, MANUAL }
 
+/**
+ * Layout note (fixed after a real bug report): everything below the
+ * header/tabs lives in ONE Column with a single verticalScroll, sized by
+ * weight(1f) so it's actually bounded and can overflow-scroll. Earlier this
+ * screen had a separate LazyColumn for the installed-app list plus a second,
+ * independently-scrolling Column for platforms/launch method/save button —
+ * that second Column had no height constraint, so on the "Enter manually"
+ * tab (no LazyColumn to absorb space) its content could overflow the screen
+ * with no way to reach it. Nesting a LazyColumn inside an outer
+ * verticalScroll Column isn't safe either (conflicting same-direction
+ * scrollables), which is why the installed-app list below is a plain
+ * Column + forEach instead — fine at this list size (a phone's installed
+ * app count), not meant for a huge dataset.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddEmulatorProfileScreen(
@@ -65,18 +77,31 @@ fun AddEmulatorProfileScreen(
             Tab(selected = mode == SourceMode.MANUAL, onClick = { mode = SourceMode.MANUAL }, text = { Text("Enter manually") })
         }
 
-        when (mode) {
-            SourceMode.PICK_INSTALLED -> {
-                OutlinedTextField(
-                    value = appSearch,
-                    onValueChange = { appSearch = it },
-                    label = { Text("Search installed apps") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                )
-                val filtered = installedApps.filter { it.label.contains(appSearch, ignoreCase = true) }
-                LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp)) {
-                    items(filtered, key = { it.packageId }) { app ->
+        // Single scrollable region for everything below the tabs, in both modes.
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
+        ) {
+            when (mode) {
+                SourceMode.PICK_INSTALLED -> {
+                    OutlinedTextField(
+                        value = appSearch,
+                        onValueChange = { appSearch = it },
+                        label = { Text("Search installed apps") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    )
+                    val filtered = installedApps.filter { it.label.contains(appSearch, ignoreCase = true) }
+                    if (filtered.isEmpty()) {
+                        Text(
+                            "No installed apps match that search.",
+                            color = TextSecondary,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
+                    }
+                    filtered.forEach { app ->
                         val isSelected = app.packageId == packageId
                         Row(
                             Modifier.fillMaxWidth()
@@ -93,26 +118,24 @@ fun AddEmulatorProfileScreen(
                         }
                     }
                 }
-            }
-            SourceMode.MANUAL -> {
-                Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                    OutlinedTextField(
-                        value = displayName, onValueChange = { displayName = it },
-                        label = { Text("Display name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = packageId, onValueChange = { packageId = it },
-                        label = { Text("Package ID (e.g. com.example.emulator)") }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        supportingText = { Text("Must match exactly — check the app's Play Store URL or its details page.") },
-                    )
+                SourceMode.MANUAL -> {
+                    Column(Modifier.padding(vertical = 12.dp)) {
+                        OutlinedTextField(
+                            value = displayName, onValueChange = { displayName = it },
+                            label = { Text("Display name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = packageId, onValueChange = { packageId = it },
+                            label = { Text("Package ID (e.g. com.example.emulator)") }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            supportingText = { Text("Must match exactly — check the app's Play Store URL or its details page.") },
+                        )
+                    }
                 }
             }
-        }
 
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-            Text("Supported platforms", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+            Text("Supported platforms", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Platform.entries.forEach { platform ->
                     val selected = platform in selectedPlatforms
